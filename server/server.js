@@ -1,10 +1,12 @@
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { rateLimit } = require('express-rate-limit');
-const path = require('path');
+const fs = require('fs');
 
 const { connectDB, disconnectDB, getDBStatus } = require('./config/db');
 const { uploadsDir } = require('./config/cloudinary');
@@ -23,18 +25,56 @@ const adminRoutes = require('./routes/admin');
 
 const app = express();
 
-// Security & Middleware
+// Trust reverse proxy headers (Render, Railway, Fly.io, Vercel, Nginx)
+app.set('trust proxy', 1);
+
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+  .map((s) => {
+    try {
+      return new URL(s).origin;
+    } catch {
+      return s.replace(/\/+$/, '');
+    }
+  });
+
+// Security & CSP configured for Google Fonts, Cloudinary, and hosted SPAs
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https:'],
+        connectSrc: ["'self'", 'https:', 'http://localhost:*', 'ws://localhost:*'],
+      },
+    },
   })
 );
-app.use(
+
+app.use((req, res, next) => {
+  const hostOrigin = req.headers.host ? `${req.protocol}://${req.headers.host}` : null;
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin(origin, callback) {
+      if (
+        !origin ||
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(origin) ||
+        (hostOrigin && origin === hostOrigin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
-  })
-);
+  })(req, res, next);
+});
+
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(sanitizeInput);
@@ -73,6 +113,7 @@ app.get('/api/health', (_req, res) => {
   res.status(db.connected ? 200 : 503).json({
     status: db.connected ? 'ok' : 'degraded',
     service: 'FreelanceTech API',
+    environment: process.env.NODE_ENV || 'development',
     database: {
       connected: db.connected,
       name: db.name,
@@ -82,7 +123,7 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Routes
+// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/profiles', profileRoutes);
 app.use('/api/jobs', jobRoutes);
@@ -97,6 +138,32 @@ app.use('/api/admin', adminRoutes);
 app.use('/api', (_req, res) => {
   res.status(404).json({ message: 'API endpoint not found' });
 });
+
+// Serve compiled React SPA in production / single-origin hosting
+const clientDistDir = path.resolve(__dirname, '../client/dist');
+const clientIndexHtml = path.join(clientDistDir, 'index.html');
+
+if (fs.existsSync(clientIndexHtml)) {
+  app.use(
+    '/assets',
+    express.static(path.join(clientDistDir, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+    })
+  );
+  app.use(
+    express.static(clientDistDir, {
+      index: false,
+      maxAge: '1h',
+    })
+  );
+
+  // SPA history fallback for all non-API GET routes
+  app.get(/^(?!\/(api|uploads)\b).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(clientIndexHtml);
+  });
+}
 
 // Global error handler
 app.use((err, _req, res, _next) => {
@@ -116,7 +183,8 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
+const HOST = process.env.HOST;
 let httpServer = null;
 
 async function startServer() {
@@ -124,9 +192,10 @@ async function startServer() {
   const seedResult = await seedIfEmpty();
   console.log(seedResult.message);
 
-  httpServer = app.listen(PORT, () => {
-    console.log(`FreelanceTech server running on http://localhost:${PORT}`);
-  });
+  const onListen = () => {
+    console.log(`FreelanceTech server running on http://${HOST || 'localhost'}:${PORT}`);
+  };
+  httpServer = HOST ? app.listen(PORT, HOST, onListen) : app.listen(PORT, onListen);
   return httpServer;
 }
 

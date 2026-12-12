@@ -31,8 +31,8 @@ function maskUri(uri) {
 /**
  * Connects to MongoDB using MONGO_URI or MONGODB_URI (MongoDB Compass / Atlas compatible).
  * Guards against creating duplicate Mongoose connections.
- * Only starts mongodb-memory-server when USE_IN_MEMORY_DB is explicitly 'true'
- * (or 'auto' in non-production when external MongoDB is unavailable).
+ * Falls back to mongodb-memory-server when USE_IN_MEMORY_DB is 'true', or when 'auto' and
+ * either non-production or no external MONGO_URI was configured (for instant zero-config hosting previews).
  */
 async function connectDB() {
   if (mongoose.connection.readyState === 1) {
@@ -44,11 +44,9 @@ async function connectDB() {
 
   attachConnectionListeners();
 
-  const uri =
-    process.env.MONGO_URI ||
-    process.env.MONGODB_URI ||
-    'mongodb://127.0.0.1:27017/freelancetech';
-  const useMemory = process.env.USE_IN_MEMORY_DB || 'false';
+  const explicitUri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  const uri = explicitUri || 'mongodb://127.0.0.1:27017/freelancetech';
+  const useMemory = process.env.USE_IN_MEMORY_DB || (explicitUri ? 'false' : 'auto');
 
   connectingPromise = (async () => {
     try {
@@ -71,9 +69,12 @@ async function connectDB() {
         }
         return dbState;
       } catch (err) {
-        if (useMemory === 'auto' && process.env.NODE_ENV !== 'production') {
+        const allowAutoFallback =
+          useMemory === 'auto' &&
+          (process.env.NODE_ENV !== 'production' || !explicitUri);
+        if (allowAutoFallback) {
           console.warn(
-            `MongoDB at ${maskUri(uri)} unavailable (${err.message}). Starting mongodb-memory-server for development...`
+            `MongoDB at ${maskUri(uri)} unavailable (${err.message}). Starting mongodb-memory-server fallback...`
           );
           return await startMemoryMongo();
         }
@@ -104,7 +105,9 @@ async function startMemoryMongo() {
     compassUri: memUri,
   };
   console.log(`In-memory MongoDB started: ${memUri}`);
-  console.log(`MongoDB Compass URI (active while server runs): ${memUri}`);
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`MongoDB Compass URI (active while server runs): ${memUri}`);
+  }
   return dbState;
 }
 

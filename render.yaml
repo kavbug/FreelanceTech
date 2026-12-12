@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: freelancetech-prism-studio
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: USE_IN_MEMORY_DB
+        value: auto
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Optional: Set MONGO_URI (MongoDB Atlas) in Render dashboard for persistent production DB
+      # - key: MONGO_URI
+      #   sync: false

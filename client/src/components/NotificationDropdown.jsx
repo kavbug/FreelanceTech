@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Check, CheckCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { formatRelativeTime } from '../utils/date';
+import { SPRING_SNAPPY } from './MotionPrimitives';
 
 export default function NotificationDropdown() {
   const { user, unreadNotifications, setUnreadNotifications } = useAuth();
@@ -66,89 +68,108 @@ export default function NotificationDropdown() {
 
   return (
     <div className="relative" ref={wrapperRef}>
-      <button
+      <motion.button
         type="button"
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.94 }}
         onClick={toggleOpen}
-        className="relative p-2.5 rounded-xl bg-white border border-[#E3E5E8] text-[#292D32] hover:bg-[#F5F5F5] transition-colors cursor-pointer"
+        className="relative p-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-light)] hover:border-[var(--border-strong)] text-[var(--text-main)] transition-colors cursor-pointer"
         aria-label="Notifications"
       >
-        <Bell size={18} />
+        <Bell size={17} />
         {unreadNotifications > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#292D32] text-white text-[11px] font-semibold flex items-center justify-center">
-            {unreadNotifications > 9 ? '9+' : unreadNotifications}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#E3E5E8] rounded-2xl shadow-lg z-50 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#E3E5E8]">
-            <span className="font-semibold text-sm text-[#292D32]">Notifications</span>
-            {unreadNotifications > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#5243C2] hover:underline cursor-pointer"
-              >
-                <CheckCheck size={14} />
-                Mark all as read
-              </button>
-            )}
-          </div>
-
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#E3E5E8]">
-            {loading ? (
-              <p className="p-4 text-sm text-[#747B85] text-center">Loading...</p>
-            ) : items.length === 0 ? (
-              <p className="p-6 text-sm text-[#747B85] text-center">No notifications yet.</p>
-            ) : (
-              items.map((n) => (
-                <div
-                  key={n._id}
-                  className={`p-3.5 transition-colors ${
-                    n.isRead ? 'bg-white' : 'bg-[#F8F6FF]'
-                  } hover:bg-[#F5F5F5]`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <Link
-                      to={n.link || '/notifications'}
-                      onClick={() => {
-                        if (!n.isRead) markRead(n._id);
-                        setOpen(false);
-                      }}
-                      className="flex-1 min-w-0"
-                    >
-                      <p className="text-sm font-semibold text-[#292D32] truncate">{n.title}</p>
-                      <p className="text-xs text-[#747B85] mt-0.5 line-clamp-2">{n.message}</p>
-                      <p className="text-[11px] text-[#747B85] mt-1">
-                        {formatRelativeTime(n.createdAt)}
-                      </p>
-                    </Link>
-                    {!n.isRead && (
-                      <button
-                        type="button"
-                        onClick={() => markRead(n._id)}
-                        title="Mark as read"
-                        className="p-1 rounded-lg hover:bg-[#E9E5FF] text-[#5243C2] cursor-pointer"
-                      >
-                        <Check size={14} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <Link
-            to="/notifications"
-            onClick={() => setOpen(false)}
-            className="block text-center py-2.5 text-xs font-semibold text-[#292D32] bg-[#F5F5F5] hover:bg-[#E9E5FF] border-t border-[#E3E5E8] transition-colors"
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-[#FF5C39] to-[#6344F5] text-white text-[10px] font-bold flex items-center justify-center shadow-sm"
           >
-            View all notifications
-          </Link>
-        </div>
-      )}
+            {unreadNotifications > 9 ? '9+' : unreadNotifications}
+          </motion.span>
+        )}
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            transition={SPRING_SNAPPY}
+            className="absolute right-0 mt-2.5 w-80 sm:w-96 glass-panel bg-[var(--bg-card-solid)] border border-[var(--border-strong)] rounded-2xl shadow-2xl z-50 overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-light)]">
+              <span className="font-heading font-semibold text-sm text-[var(--text-main)]">
+                Notifications
+              </span>
+              {unreadNotifications > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#6344F5] hover:underline cursor-pointer"
+                >
+                  <CheckCheck size={14} />
+                  Mark all as read
+                </button>
+              )}
+            </div>
+
+            <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-light)]">
+              {loading ? (
+                <p className="p-4 text-sm text-[var(--text-muted)] text-center">Loading...</p>
+              ) : items.length === 0 ? (
+                <p className="p-6 text-sm text-[var(--text-muted)] text-center">No notifications yet.</p>
+              ) : (
+                items.map((n, idx) => (
+                  <motion.div
+                    key={n._id}
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: idx * 0.03 }}
+                    className={`p-3.5 transition-colors ${
+                      n.isRead ? 'bg-transparent' : 'bg-[var(--accent-lavender)]/45'
+                    } hover:bg-[var(--bg-subtle)]`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        to={n.link || '/notifications'}
+                        onClick={() => {
+                          if (!n.isRead) markRead(n._id);
+                          setOpen(false);
+                        }}
+                        className="flex-1 min-w-0"
+                      >
+                        <p className="text-sm font-semibold text-[var(--text-main)] truncate">{n.title}</p>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-2">{n.message}</p>
+                        <p className="text-[11px] text-[var(--text-muted)] mt-1 font-mono-num">
+                          {formatRelativeTime(n.createdAt)}
+                        </p>
+                      </Link>
+                      {!n.isRead && (
+                        <button
+                          type="button"
+                          onClick={() => markRead(n._id)}
+                          title="Mark as read"
+                          className="p-1.5 rounded-lg hover:bg-[var(--accent-lavender)] text-[#6344F5] cursor-pointer"
+                        >
+                          <Check size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                ))
+              )}
+            </div>
+
+            <Link
+              to="/notifications"
+              onClick={() => setOpen(false)}
+              className="block text-center py-2.5 text-xs font-semibold text-[var(--text-main)] bg-[var(--bg-subtle)] hover:bg-[var(--accent-lavender)] border-t border-[var(--border-light)] transition-colors"
+            >
+              View all notifications
+            </Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

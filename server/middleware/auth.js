@@ -1,11 +1,19 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+let runtimeFallbackSecret = null;
 if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET environment variable must be configured in production');
+  console.warn(
+    'WARNING: JWT_SECRET is not set in production. Using an ephemeral runtime secret; configure JWT_SECRET for persistent sessions across restarts.'
+  );
+  runtimeFallbackSecret = crypto.randomBytes(48).toString('hex');
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'freelancetech_dev_secret_change_in_production_2026';
+const JWT_SECRET =
+  process.env.JWT_SECRET ||
+  runtimeFallbackSecret ||
+  'freelancetech_dev_secret_change_in_production_2026';
 
 async function authenticate(req, res, next) {
   try {

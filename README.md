@@ -1,70 +1,75 @@
-# FreelanceTech – Technology Freelancing Marketplace
+# FreelanceTech — Kinetic Technology Talent Studio
 
-A full-stack technology freelancing marketplace connecting **Job Seekers** (freelance engineers, designers, AI/ML and cloud specialists) with **Job Posters** (companies and clients hiring tech talent), complete with role-based dashboards, advanced database-backed search and filtering, end-to-end application and project workflows, verified 5-dimension client ratings, automatic UTC-to-local timestamps, in-app notifications, and an Admin console.
+A full-stack technology freelancing marketplace connecting **Job Seekers** (freelance engineers, designers, AI/ML and cloud specialists) with **Job Posters** (companies and clients hiring tech talent), complete with a kinetic Prism UI (Daylight & Midnight Prism themes), `⌘K` Command Studio, role-based dashboards, advanced database-backed search and filtering, end-to-end application and project workflows, verified 5-dimension client ratings, automatic UTC-to-local timestamps, in-app notifications, and an Admin console.
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite, Tailwind CSS v4, React Router, Lucide React, Axios, React Hook Form, Recharts, React Hot Toast
+- **Frontend:** React 19, Vite, Tailwind CSS v4, Framer Motion, React Router (lazy route splitting), Lucide React, Axios, React Hook Form, Recharts, React Hot Toast
 - **Backend:** Node.js, Express.js, JWT Authentication, bcryptjs, Helmet, Express Rate Limit, Multer
-- **Database:** MongoDB & Mongoose (with automatic `mongodb-memory-server` fallback in development if no external MongoDB instance is running)
+- **Database:** MongoDB & Mongoose (with automatic `mongodb-memory-server` fallback when no external MongoDB URI is provided)
 - **Media Storage:** Cloudinary (with automatic local `/uploads` fallback when Cloudinary credentials are omitted)
 
 ## Project Structure
 
 ```
-├── .env.example
-├── README.md
+├── .env.example            # Shared env template
+├── Dockerfile              # Multi-stage production container (API + compiled SPA)
+├── render.yaml             # Render Blueprint (one-click deploy)
+├── railway.json            # Railway deployment config
+├── package.json            # Root build & start scripts
 ├── client/                 # React + Vite frontend
-│   ├── src/
-│   │   ├── api/            # Axios client with JWT interceptor
-│   │   ├── components/     # Navbar, DashboardLayout, NotificationDropdown, etc.
-│   │   ├── context/        # AuthContext
-│   │   ├── pages/          # All 20+ marketplace, dashboard, project & admin pages
-│   │   └── utils/          # UTC -> local timestamp formatters & constants
-│   └── vite.config.js      # Vite + Tailwind + /api & /uploads dev proxy
-└── server/                 # Express + Mongoose REST API
+│   ├── public/             # Favicon & Netlify/Cloudflare _redirects
+│   ├── vercel.json         # Vercel SPA rewrite rules
+│   └── src/                # Pages, MotionPrimitives, CommandPalette, ThemeContext
+└── server/                 # Express + Mongoose REST API + production static SPA server
     ├── config/             # DB connection (MongoDB + memory fallback) & Cloudinary
     ├── middleware/         # JWT auth, RBAC, sanitization, file upload validation
-    ├── models/             # User, Profiles, Job, Application, Project, Review, Notification, SavedJob, Report
-    ├── routes/             # REST endpoints for auth, profiles, jobs, applications, projects, reviews, notifications, dashboard, admin
-    ├── seed/               # Realistic initial marketplace seed data
-    └── server.js           # Express app entrypoint
+    ├── models/             # Mongoose schemas
+    ├── routes/             # REST endpoints
+    └── server.js           # Express entrypoint (serves /api, /uploads, and client/dist)
 ```
 
-## Getting Started
-
-### 1. Configure Environment Variables
-
-Copy `.env.example` into `server/.env` (optional for local development since safe defaults and in-memory MongoDB fallback are provided):
+## Local Development
 
 ```bash
-cp .env.example server/.env
+# 1. Install dependencies
+npm run install:all
+
+# 2. Start backend API (http://localhost:5000)
+npm run dev:server
+
+# 3. Start frontend Vite dev server (http://localhost:5173)
+npm run dev:client
 ```
 
-### 2. Install Dependencies
+## Production Hosting (Single-Service — Recommended)
+
+Express (`server/server.js`) automatically serves the compiled `client/dist` bundle with SPA history fallback and `0.0.0.0` binding, so the entire full-stack app deploys as **one web service**:
 
 ```bash
-cd server && npm install
-cd ../client && npm install
+npm run build   # Installs production server deps + builds client/dist
+npm start       # Starts Express API + SPA on http://0.0.0.0:$PORT
 ```
 
-### 3. Run the Application
+### Supported Platforms Out of the Box
+- **Render:** Connect repo -> Render reads `render.yaml` (`npm run build` / `npm start`, health check `/api/health`).
+- **Railway:** Connect repo -> Railway reads `railway.json` automatically.
+- **Docker / Fly.io / Cloud Run / VPS:**
+  ```bash
+  docker build -t freelancetech .
+  docker run -p 5000:5000 -e JWT_SECRET=your_secret -e MONGO_URI=your_atlas_uri freelancetech
+  ```
+- **Split Hosting (Vercel / Netlify Frontend + Express Backend):**
+  - Deploy `client/` to Vercel (`client/vercel.json` handles SPA rewrites) or Netlify (`client/public/_redirects` handles SPA rewrites) with `VITE_API_URL=https://your-api-domain.com/api`.
+  - Deploy `server/` with `CLIENT_URL=https://your-frontend-domain.com`.
 
-Start the backend API server (runs on `http://localhost:5000`):
-
-```bash
-cd server
-npm run dev
-```
-
-Start the React frontend dev server (runs on `http://localhost:5173`):
-
-```bash
-cd client
-npm run dev
-```
-
-Open `http://localhost:5173` in your browser.
+### Production Environment Variables
+- `PORT` (default `5000`)
+- `NODE_ENV=production`
+- `MONGO_URI` (MongoDB Atlas connection string — if omitted, falls back to in-memory MongoDB for instant previews)
+- `JWT_SECRET` (strong random 32+ character string)
+- `CLIENT_URL` (comma-separated allowed origins when split-hosted; same-origin works automatically)
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (optional persistent cloud uploads)
 
 ## Demo Accounts (Pre-seeded on Empty Database)
 
@@ -73,12 +78,3 @@ All seeded demo accounts use the password: **`Password123!`**
 - **Job Seeker (Freelancer):** `freelancer@freelancetech.dev`
 - **Job Poster (Client):** `client@novacloud.io`
 - **Administrator:** `admin@freelancetech.dev`
-
-## Key Features Implemented
-
-- **Authentication & RBAC:** Sign Up (role choice), Login, Forgot Password, Reset Password, Change Password, Logout, JWT verification, suspension enforcement, and role-based route protection.
-- **Job Marketplace & Filtering:** Full database filtering by title, company, skills, category, budget range, experience level, fixed/hourly payment type, status, posted date, deadline, sorting, and pagination.
-- **Applications & Hiring Workflow:** Proposals with supporting document uploads, duplicate application prevention, shortlist/reject/accept actions, and automatic Project creation upon hiring.
-- **Project Management:** Strict participant-only access, status transitions (`not_started` → `in_progress` → `submitted_for_review` → `revision_requested` → `completed`), deliverable links, and immutable timestamp activity log.
-- **Verified Rating & Feedback System:** Reviews restricted strictly to the hiring client after project completion, 1 review per project, no self-reviews, 5 rating dimensions, and automatic recalculation of freelancer averages.
-- **Admin Console:** Platform analytics, user suspension/reinstatement, job oversight, review moderation, and report resolution.

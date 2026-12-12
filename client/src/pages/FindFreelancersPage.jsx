@@ -6,7 +6,13 @@ import Navbar from '../components/Navbar';
 import DashboardLayout from '../components/DashboardLayout';
 import Avatar from '../components/Avatar';
 import StarRating from '../components/StarRating';
-import { EmptyState, LoadingSpinner } from '../components/FeedbackStates';
+import { CardSkeleton, EmptyState } from '../components/FeedbackStates';
+import {
+  PageTransition,
+  SpotlightCard,
+  StaggerContainer,
+  StaggerItem,
+} from '../components/MotionPrimitives';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { AVAILABILITY_OPTIONS, EXPERIENCE_LEVELS } from '../utils/constants';
@@ -50,9 +56,9 @@ export default function FindFreelancersPage() {
   const content = (
     <div className="space-y-6">
       {/* Filter Bar */}
-      <div className="card-surface p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="glass-panel rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative sm:col-span-2">
-          <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#747B85]" />
+          <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6344F5]" />
           <input
             type="text"
             value={filters.search}
@@ -131,7 +137,7 @@ export default function FindFreelancersPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner label="Finding technology professionals..." />
+        <CardSkeleton count={6} grid />
       ) : freelancers.length === 0 ? (
         <EmptyState
           icon={Users}
@@ -139,65 +145,100 @@ export default function FindFreelancersPage() {
           description="Adjust your skill or rating filters to discover more talent."
         />
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <StaggerContainer immediate className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
           {freelancers.map((f) => (
-            <div key={f._id} className="card-surface card-surface-hover p-6 flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <Avatar src={f.avatarUrl} name={f.user?.name} size="lg" />
-                    <div className="min-w-0">
-                      <h3 className="font-heading font-semibold text-base text-[#292D32] truncate">
-                        {f.user?.name}
-                      </h3>
-                      <p className="text-xs text-[#747B85] line-clamp-1">{f.headline}</p>
-                      <div className="mt-1 flex items-center gap-1.5">
-                        <StarRating value={f.averageRating || 0} size={13} showValue />
-                        <span className="text-xs text-[#747B85]">({f.totalReviews || 0})</span>
+            <StaggerItem key={f._id}>
+              <SpotlightCard
+                glowColor="rgba(14, 165, 233, 0.18)"
+                className="p-6 h-full flex flex-col justify-between card-surface-hover"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Avatar src={f.avatarUrl} name={f.user?.name} size="lg" />
+                      <div className="min-w-0">
+                        <h3 className="font-heading font-bold text-base text-[var(--text-main)] truncate">
+                          {f.user?.name}
+                        </h3>
+                        <p className="text-xs text-[var(--text-muted)] line-clamp-1">{f.headline}</p>
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <StarRating value={f.averageRating || 0} size={13} showValue />
+                          <span className="text-xs text-[var(--text-muted)] font-mono-num">
+                            ({f.totalReviews || 0})
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-xl bg-[#CFE8FF] text-[#1D4E7A] text-xs font-semibold shrink-0">
-                    ${f.hourlyRate || 50}/hr
-                  </span>
-                </div>
-
-                {f.location && (
-                  <p className="text-xs text-[#747B85] inline-flex items-center gap-1 mt-3">
-                    <MapPin size={13} /> {f.location}
-                  </p>
-                )}
-
-                <p className="text-sm text-[#747B85] mt-3 line-clamp-2">
-                  {f.bio || 'Technology specialist open for contract projects.'}
-                </p>
-
-                <div className="flex flex-wrap gap-1.5 mt-4">
-                  {f.skills?.slice(0, 5).map((s) => (
-                    <span
-                      key={s}
-                      className="px-2.5 py-0.5 rounded-lg bg-[#E9E5FF]/60 text-xs font-medium text-[#292D32]"
-                    >
-                      {s}
+                    <span className="px-2.5 py-1 rounded-xl bg-[var(--accent-sky)] text-[#0EA5E9] border border-[#0EA5E9]/30 text-xs font-bold font-mono-num shrink-0">
+                      ${f.hourlyRate || 50}/hr
                     </span>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              <div className="mt-5 pt-4 border-t border-[#E3E5E8] flex items-center justify-between gap-3">
-                <span className="text-xs text-[#747B85] inline-flex items-center gap-1">
-                  <Briefcase size={13} /> {f.completedProjectsCount || 0} completed
-                </span>
-                <Link
-                  to={`/freelancers/${f.user?._id}`}
-                  className="btn-sky px-3.5 py-2 text-xs"
-                >
-                  View Profile
-                </Link>
-              </div>
-            </div>
+                  <div className="flex items-center justify-between gap-2 mt-3">
+                    {f.location ? (
+                      <p className="text-xs text-[var(--text-muted)] inline-flex items-center gap-1 truncate">
+                        <MapPin size={13} /> {f.location}
+                      </p>
+                    ) : (
+                      <span />
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                        f.availability === 'available'
+                          ? 'bg-[#D1FAE5] text-[#065F46]'
+                          : f.availability === 'busy'
+                            ? 'bg-[#FFEAE2] text-[#C2410C]'
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          f.availability === 'available'
+                            ? 'bg-[#10B981] animate-pulse'
+                            : f.availability === 'busy'
+                              ? 'bg-[#F59E0B]'
+                              : 'bg-[#98A2B3]'
+                        }`}
+                      />
+                      {f.availability === 'available'
+                        ? 'Available'
+                        : f.availability === 'busy'
+                          ? 'Limited'
+                          : 'Unavailable'}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-[var(--text-muted)] mt-3 line-clamp-2">
+                    {f.bio || 'Technology specialist open for contract projects.'}
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5 mt-4">
+                    {f.skills?.slice(0, 5).map((s) => (
+                      <span
+                        key={s}
+                        className="px-2.5 py-0.5 rounded-lg bg-[var(--accent-lavender)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-main)]"
+                      >
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-[var(--border-light)] flex items-center justify-between gap-3">
+                  <span className="text-xs text-[var(--text-muted)] inline-flex items-center gap-1 font-mono-num">
+                    <Briefcase size={13} /> {f.completedProjectsCount || 0} completed
+                  </span>
+                  <Link
+                    to={`/freelancers/${f.user?._id}`}
+                    className="btn-prism px-3.5 py-2 text-xs"
+                  >
+                    View Profile
+                  </Link>
+                </div>
+              </SpotlightCard>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       )}
     </div>
   );
@@ -214,19 +255,22 @@ export default function FindFreelancersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] flex flex-col">
+    <div className="min-h-screen ambient-canvas flex flex-col">
       <Navbar />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+      <PageTransition className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
         <div className="mb-6">
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#292D32]">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#0EA5E9]">
+            Talent Network
+          </span>
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[var(--text-main)] mt-1">
             Find Technology Freelancers
           </h1>
-          <p className="text-sm text-[#747B85] mt-1">
+          <p className="text-sm text-[var(--text-muted)] mt-1">
             Browse verified profiles, ratings, and completed project histories.
           </p>
         </div>
         {content}
-      </div>
+      </PageTransition>
     </div>
   );
 }

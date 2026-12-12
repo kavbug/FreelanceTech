@@ -169,57 +169,60 @@ export default function JobDetailsPage() {
       <div className="grid lg:grid-cols-3 gap-6 items-start">
         {/* Left Main Column */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="card-surface p-6 sm:p-8">
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              <StatusBadge status={job.status} />
-              <span className="px-3 py-0.5 rounded-full text-xs font-medium bg-[#E9E5FF] text-[#292D32]">
-                {job.category}
-              </span>
-              <span className="px-3 py-0.5 rounded-full text-xs font-medium bg-[#F5F5F5] text-[#292D32] capitalize">
-                {job.experienceLevel} level
-              </span>
-            </div>
+          <div className="card-surface overflow-hidden">
+            <div className="h-2 w-full bg-gradient-to-r from-[#9F91F5] via-[#7DBCF5] to-[#6EE7B7]" />
+            <div className="p-6 sm:p-8">
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <StatusBadge status={job.status} />
+                <span className="px-3 py-0.5 rounded-full text-xs font-medium bg-[#EFEAFF] border border-[#D7CFFF] text-[#5243C2]">
+                  {job.category}
+                </span>
+                <span className="px-3 py-0.5 rounded-full text-xs font-medium bg-[#F2F4F8] text-[#1E232A] capitalize">
+                  {job.experienceLevel} level
+                </span>
+              </div>
 
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#292D32]">
-              {job.title}
-            </h1>
+              <h1 className="font-heading text-2xl sm:text-3xl font-bold text-[#1E232A] leading-tight">
+                {job.title}
+              </h1>
 
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#747B85]">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock size={14} /> Posted {formatRelativeTime(job.postedAt)} (
-                {formatFullTimestamp(job.postedAt)})
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar size={14} /> Deadline: {formatShortDate(job.applicationDeadline)}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Users size={14} /> {job.applicantsCount || 0} applicants •{' '}
-                {job.freelancersRequired} role{job.freelancersRequired > 1 ? 's' : ''}
-              </span>
-            </div>
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#667085]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={14} /> Posted {formatRelativeTime(job.postedAt)} (
+                  {formatFullTimestamp(job.postedAt)})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar size={14} /> Deadline: {formatShortDate(job.applicationDeadline)}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Users size={14} /> {job.applicantsCount || 0} applicants •{' '}
+                  {job.freelancersRequired} role{job.freelancersRequired > 1 ? 's' : ''}
+                </span>
+              </div>
 
-            <div className="mt-6 pt-6 border-t border-[#E3E5E8]">
-              <h2 className="font-heading text-base font-semibold text-[#292D32] mb-2">
-                Project Description
-              </h2>
-              <p className="text-sm text-[#292D32]/90 whitespace-pre-line leading-relaxed">
-                {job.description}
-              </p>
-            </div>
+              <div className="mt-6 pt-6 border-t border-[#E4E7EC]">
+                <h2 className="font-heading text-base font-semibold text-[#1E232A] mb-2.5">
+                  Project Description
+                </h2>
+                <p className="text-sm text-[#1E232A]/90 whitespace-pre-line leading-relaxed">
+                  {job.description}
+                </p>
+              </div>
 
-            <div className="mt-6 pt-6 border-t border-[#E3E5E8]">
-              <h2 className="font-heading text-base font-semibold text-[#292D32] mb-3">
-                Required Technical Skills
-              </h2>
-              <div className="flex flex-wrap gap-2">
-                {job.requiredSkills?.map((skill) => (
-                  <span
-                    key={skill}
-                    className="px-3 py-1.5 rounded-xl bg-[#E9E5FF]/60 border border-[#D7CFFF] text-xs font-semibold text-[#292D32]"
-                  >
-                    {skill}
-                  </span>
-                ))}
+              <div className="mt-6 pt-6 border-t border-[#E4E7EC]">
+                <h2 className="font-heading text-base font-semibold text-[#1E232A] mb-3">
+                  Required Technical Skills
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {job.requiredSkills?.map((skill) => (
+                    <span
+                      key={skill}
+                      className="px-3 py-1.5 rounded-xl bg-[#EFEAFF]/70 border border-[#D7CFFF] text-xs font-semibold text-[#1E232A]"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -346,7 +349,7 @@ export default function JobDetailsPage() {
         </div>
 
         {/* Right Sidebar */}
-        <div className="space-y-5">
+        <div className="space-y-5 lg:sticky lg:top-24">
           <div className="card-surface p-6 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#747B85]">
@@ -441,9 +444,9 @@ export default function JobDetailsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] flex flex-col">
+    <div className="min-h-screen ambient-canvas flex flex-col">
       <Navbar />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">{body}</div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full animate-fade-up">{body}</div>
     </div>
   );
 }
