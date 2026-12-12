@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import DashboardLayout from '../components/DashboardLayout';
 import Avatar from '../components/Avatar';
 import { LoadingSpinner } from '../components/FeedbackStates';
-import api from '../api/client';
+import api, { resolveFileUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { AVAILABILITY_OPTIONS, EXPERIENCE_LEVELS } from '../utils/constants';
 
@@ -63,6 +63,7 @@ export default function EditSeekerProfilePage() {
           portfolioProjects: p.portfolioProjects || [],
         });
       })
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load profile'))
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -209,7 +210,7 @@ export default function EditSeekerProfilePage() {
                 </p>
                 {form.resumeUrl && (
                   <a
-                    href={form.resumeUrl}
+                    href={resolveFileUrl(form.resumeUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="text-xs font-semibold text-[#5243C2] hover:underline mt-1 inline-block"

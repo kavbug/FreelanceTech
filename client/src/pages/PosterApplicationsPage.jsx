@@ -15,7 +15,7 @@ import Avatar from '../components/Avatar';
 import StarRating from '../components/StarRating';
 import StatusBadge from '../components/StatusBadge';
 import { EmptyState, LoadingSpinner } from '../components/FeedbackStates';
-import api from '../api/client';
+import api, { resolveFileUrl } from '../api/client';
 import { formatFullTimestamp } from '../utils/date';
 
 export default function PosterApplicationsPage() {
@@ -176,7 +176,7 @@ export default function PosterApplicationsPage() {
                     </Link>
                     {fp.resumeUrl && (
                       <a
-                        href={fp.resumeUrl}
+                        href={resolveFileUrl(fp.resumeUrl)}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4E7A] hover:underline"
@@ -187,7 +187,7 @@ export default function PosterApplicationsPage() {
                     {app.supportingDocs?.map((doc, idx) => (
                       <a
                         key={idx}
-                        href={doc.url}
+                        href={resolveFileUrl(doc.url)}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4E7A] hover:underline"

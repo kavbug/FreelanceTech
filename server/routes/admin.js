@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Job = require('../models/Job');
 const Application = require('../models/Application');
@@ -7,6 +8,7 @@ const Review = require('../models/Review');
 const Report = require('../models/Report');
 const { authenticate, authorize } = require('../middleware/auth');
 const { recalculateFreelancerRatings } = require('../utils/ratings');
+const { escapeRegex } = require('../utils/regex');
 
 const router = express.Router();
 
@@ -14,7 +16,12 @@ const router = express.Router();
 router.post('/reports', authenticate, async (req, res) => {
   try {
     const { targetType, targetId, reason } = req.body;
-    if (!['job', 'review', 'user'].includes(targetType) || !targetId || !reason) {
+    if (
+      !['job', 'review', 'user'].includes(targetType) ||
+      !mongoose.isValidObjectId(targetId) ||
+      !reason ||
+      !String(reason).trim()
+    ) {
       return res.status(400).json({ message: 'Valid targetType, targetId, and reason are required' });
     }
     const report = await Report.create({
@@ -88,7 +95,7 @@ router.get('/users', async (req, res) => {
     const query = {};
     if (role !== 'all') query.role = role;
     if (search) {
-      const regex = new RegExp(String(search).trim(), 'i');
+      const regex = new RegExp(escapeRegex(String(search).trim()), 'i');
       query.$or = [{ name: regex }, { email: regex }];
     }
     const users = await User.find(query).select('-password').sort({ createdAt: -1 }).lean();

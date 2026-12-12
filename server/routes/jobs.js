@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Job = require('../models/Job');
 const JobPosterProfile = require('../models/JobPosterProfile');
 const Application = require('../models/Application');
@@ -6,6 +7,7 @@ const SavedJob = require('../models/SavedJob');
 const JobSeekerProfile = require('../models/JobSeekerProfile');
 const { authenticate, optionalAuth, authorize } = require('../middleware/auth');
 const { createNotification } = require('../utils/notifications');
+const { escapeRegex } = require('../utils/regex');
 
 const router = express.Router();
 
@@ -52,10 +54,10 @@ router.get('/', optionalAuth, async (req, res) => {
     }
 
     if (title) {
-      query.title = new RegExp(String(title).trim(), 'i');
+      query.title = new RegExp(escapeRegex(String(title).trim()), 'i');
     }
     if (company) {
-      query.companyName = new RegExp(String(company).trim(), 'i');
+      query.companyName = new RegExp(escapeRegex(String(company).trim()), 'i');
     }
     if (skills) {
       const skillList = String(skills)
@@ -63,12 +65,12 @@ router.get('/', optionalAuth, async (req, res) => {
         .map((s) => s.trim())
         .filter(Boolean);
       if (skillList.length > 0) {
-        query.requiredSkills = { $all: skillList.map((s) => new RegExp(s, 'i')) };
+        query.requiredSkills = { $all: skillList.map((s) => new RegExp(escapeRegex(s), 'i')) };
       }
     }
 
     if (search) {
-      const regex = new RegExp(String(search).trim(), 'i');
+      const regex = new RegExp(escapeRegex(String(search).trim()), 'i');
       query.$or = [
         { title: regex },
         { companyName: regex },
@@ -175,6 +177,9 @@ router.get('/saved/list', authenticate, authorize('job_seeker'), async (req, res
 // GET /api/jobs/:id - Job details
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
     const job = await Job.findById(req.params.id)
       .populate('postedBy', 'name createdAt')
       .populate('posterProfile', 'companyName logoUrl industry companySize website location bio verified')
@@ -252,7 +257,7 @@ router.post('/', authenticate, authorize('job_poster'), async (req, res) => {
 
     // Notify up to 15 matching available freelancers about the new job
     if (job.visibility === 'public') {
-      const skillRegexes = skillsArray.map((s) => new RegExp(s, 'i'));
+      const skillRegexes = skillsArray.map((s) => new RegExp(escapeRegex(s), 'i'));
       const matchingProfiles = await JobSeekerProfile.find({
         availability: 'available',
         ...(skillRegexes.length > 0 ? { skills: { $in: skillRegexes } } : {}),

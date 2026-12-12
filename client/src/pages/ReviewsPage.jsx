@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Star, CheckCircle2, ArrowRight } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import StarRating from '../components/StarRating';
@@ -21,6 +22,7 @@ export default function ReviewsPage() {
         setReviews(data.reviews || []);
         setPendingProjects(data.pendingProjects || []);
       })
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load reviews'))
       .finally(() => setLoading(false));
   }, []);
 

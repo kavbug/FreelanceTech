@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 let memoryServer = null;
+let connectingPromise = null;
 let dbState = {
   mode: 'disconnected',
   uri: null,
@@ -29,45 +30,63 @@ function maskUri(uri) {
 
 /**
  * Connects to MongoDB using MONGO_URI or MONGODB_URI (MongoDB Compass / Atlas compatible).
- * In development (when USE_IN_MEMORY_DB=auto), falls back to mongodb-memory-server
- * if no local MongoDB daemon is running, exposing a Compass-compatible URI.
+ * Guards against creating duplicate Mongoose connections.
+ * Only starts mongodb-memory-server when USE_IN_MEMORY_DB is explicitly 'true'
+ * (or 'auto' in non-production when external MongoDB is unavailable).
  */
 async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    return dbState;
+  }
+  if (connectingPromise) {
+    return connectingPromise;
+  }
+
   attachConnectionListeners();
 
   const uri =
     process.env.MONGO_URI ||
     process.env.MONGODB_URI ||
     'mongodb://127.0.0.1:27017/freelancetech';
-  const useMemory = process.env.USE_IN_MEMORY_DB || 'auto';
+  const useMemory = process.env.USE_IN_MEMORY_DB || 'false';
 
-  if (useMemory === 'true') {
-    return startMemoryMongo();
-  }
+  connectingPromise = (async () => {
+    try {
+      if (useMemory === 'true') {
+        return await startMemoryMongo();
+      }
 
-  try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 3000 });
-    dbState = {
-      mode: 'external',
-      uri: maskUri(uri),
-      host: mongoose.connection.host,
-      dbName: mongoose.connection.name || 'freelancetech',
-      compassUri: uri.startsWith('mongodb://') ? uri : null,
-    };
-    console.log(`MongoDB connected (${dbState.dbName}) at ${mongoose.connection.host}`);
-    if (dbState.compassUri) {
-      console.log(`MongoDB Compass URI: ${dbState.compassUri}`);
+      try {
+        await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+        dbState = {
+          mode: 'external',
+          uri: maskUri(uri),
+          host: mongoose.connection.host,
+          dbName: mongoose.connection.name || 'freelancetech',
+          compassUri: uri.startsWith('mongodb://') ? uri : null,
+        };
+        console.log(`MongoDB connected (${dbState.dbName}) at ${mongoose.connection.host}`);
+        if (dbState.compassUri) {
+          console.log(`MongoDB Compass URI: ${dbState.compassUri}`);
+        }
+        return dbState;
+      } catch (err) {
+        if (useMemory === 'auto' && process.env.NODE_ENV !== 'production') {
+          console.warn(
+            `MongoDB at ${maskUri(uri)} unavailable (${err.message}). Starting mongodb-memory-server for development...`
+          );
+          return await startMemoryMongo();
+        }
+        throw new Error(
+          `Unable to connect to MongoDB at ${maskUri(uri)}: ${err.message}`
+        );
+      }
+    } finally {
+      connectingPromise = null;
     }
-    return dbState;
-  } catch (err) {
-    if (useMemory === 'auto' && process.env.NODE_ENV !== 'production') {
-      console.warn(
-        `MongoDB at ${maskUri(uri)} unavailable (${err.message}). Starting mongodb-memory-server for development...`
-      );
-      return startMemoryMongo();
-    }
-    throw err;
-  }
+  })();
+
+  return connectingPromise;
 }
 
 async function startMemoryMongo() {

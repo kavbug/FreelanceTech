@@ -258,10 +258,23 @@ router.put('/settings', authenticate, async (req, res) => {
       updates.name = String(name).trim();
     }
     if (notificationPreferences && typeof notificationPreferences === 'object') {
-      updates.notificationPreferences = {
-        ...req.user.notificationPreferences,
-        ...notificationPreferences,
-      };
+      const current = req.user.notificationPreferences?.toObject
+        ? req.user.notificationPreferences.toObject()
+        : req.user.notificationPreferences || {};
+      const prefKeys = [
+        'emailAlerts',
+        'jobAlerts',
+        'applicationUpdates',
+        'projectUpdates',
+        'reviewAlerts',
+      ];
+      const nextPrefs = { ...current };
+      for (const key of prefKeys) {
+        if (notificationPreferences[key] !== undefined) {
+          nextPrefs[key] = Boolean(notificationPreferences[key]);
+        }
+      }
+      updates.notificationPreferences = nextPrefs;
     }
 
     const updated = await User.findByIdAndUpdate(req.user._id, updates, {

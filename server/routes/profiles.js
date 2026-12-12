@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const JobSeekerProfile = require('../models/JobSeekerProfile');
 const JobPosterProfile = require('../models/JobPosterProfile');
@@ -7,6 +8,7 @@ const Review = require('../models/Review');
 const { authenticate, authorize } = require('../middleware/auth');
 const { imageUpload, documentUpload } = require('../middleware/upload');
 const { uploadFile } = require('../config/cloudinary');
+const { escapeRegex } = require('../utils/regex');
 
 const router = express.Router();
 
@@ -139,7 +141,8 @@ router.post('/avatar', authenticate, imageUpload.single('avatar'), async (req, r
     const uploaded = await uploadFile(req.file, 'avatars');
 
     if (req.user.role === 'job_seeker') {
-      const profile = await JobSeekerProfile.findOne({ user: req.user._id });
+      let profile = await JobSeekerProfile.findOne({ user: req.user._id });
+      if (!profile) profile = new JobSeekerProfile({ user: req.user._id });
       profile.avatarUrl = uploaded.url;
       profile.profileCompletion = profile.computeCompletion();
       await profile.save();
@@ -150,7 +153,7 @@ router.post('/avatar', authenticate, imageUpload.single('avatar'), async (req, r
       const profile = await JobPosterProfile.findOneAndUpdate(
         { user: req.user._id },
         { logoUrl: uploaded.url },
-        { new: true }
+        { new: true, upsert: true }
       );
       return res.json({ url: uploaded.url, profile });
     }
@@ -173,7 +176,8 @@ router.post(
         return res.status(400).json({ message: 'Please upload a resume file (PDF, DOC, DOCX)' });
       }
       const uploaded = await uploadFile(req.file, 'resumes');
-      const profile = await JobSeekerProfile.findOne({ user: req.user._id });
+      let profile = await JobSeekerProfile.findOne({ user: req.user._id });
+      if (!profile) profile = new JobSeekerProfile({ user: req.user._id });
       profile.resumeUrl = uploaded.url;
       profile.resumeFilename = uploaded.filename;
       profile.profileCompletion = profile.computeCompletion();
@@ -226,14 +230,14 @@ router.get('/freelancers', async (req, res) => {
         .map((s) => s.trim())
         .filter(Boolean);
       if (skillList.length > 0) {
-        query.skills = { $all: skillList.map((s) => new RegExp(s, 'i')) };
+        query.skills = { $all: skillList.map((s) => new RegExp(escapeRegex(s), 'i')) };
       }
     }
 
     // Filter out suspended users and optionally match name
     const userFilter = { role: 'job_seeker', isSuspended: false };
     if (search) {
-      const regex = new RegExp(String(search).trim(), 'i');
+      const regex = new RegExp(escapeRegex(String(search).trim()), 'i');
       const matchingUsers = await User.find({ ...userFilter, name: regex }).select('_id');
       const userIds = matchingUsers.map((u) => u._id);
 
@@ -286,6 +290,9 @@ router.get('/freelancers', async (req, res) => {
 router.get('/freelancers/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: 'Freelancer profile not found' });
+    }
     let profile = await JobSeekerProfile.findOne({ user: id }).populate(
       'user',
       'name email role isSuspended createdAt lastLoginAt'

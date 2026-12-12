@@ -28,6 +28,8 @@ function sanitizeInput(req, _res, next) {
     for (const key of Object.keys(req.query)) {
       if (key.startsWith('$') || key.includes('\0')) {
         delete req.query[key];
+      } else {
+        req.query[key] = cleanObject(req.query[key]);
       }
     }
   }

@@ -39,6 +39,7 @@ export default function EditPosterProfilePage() {
           logoUrl: p.logoUrl || '',
         });
       })
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load company profile'))
       .finally(() => setLoading(false));
   }, [user]);
 

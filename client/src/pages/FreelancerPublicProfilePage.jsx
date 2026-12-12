@@ -17,7 +17,7 @@ import DashboardLayout from '../components/DashboardLayout';
 import Avatar from '../components/Avatar';
 import StarRating from '../components/StarRating';
 import { LoadingSpinner } from '../components/FeedbackStates';
-import api from '../api/client';
+import api, { resolveFileUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { formatFullTimestamp, formatShortDate } from '../utils/date';
 import { formatLabel } from '../utils/constants';
@@ -99,7 +99,7 @@ export default function FreelancerPublicProfilePage() {
               </div>
               {profile.resumeUrl && (
                 <a
-                  href={profile.resumeUrl}
+                  href={resolveFileUrl(profile.resumeUrl)}
                   target="_blank"
                   rel="noreferrer"
                   className="btn-sky px-4 py-2 text-xs inline-flex items-center gap-1.5"

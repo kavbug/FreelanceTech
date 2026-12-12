@@ -64,6 +64,7 @@ export default function PostJobPage() {
           });
         }
       })
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load job details'))
       .finally(() => setLoading(false));
   }, [id, isEditing, reset, defaultDeadline]);
 

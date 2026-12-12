@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
 import { EmptyState, LoadingSpinner } from '../components/FeedbackStates';
-import api from '../api/client';
+import api, { resolveFileUrl } from '../api/client';
 import { formatFullTimestamp, formatRelativeTime } from '../utils/date';
 
 const STATUS_FILTERS = [
@@ -137,7 +137,7 @@ export default function SeekerApplicationsPage() {
                     {app.supportingDocs.map((doc, idx) => (
                       <a
                         key={idx}
-                        href={doc.url}
+                        href={resolveFileUrl(doc.url)}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#CFE8FF]/50 text-xs font-medium text-[#1D4E7A] hover:underline"

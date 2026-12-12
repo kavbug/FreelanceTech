@@ -1,3 +1,5 @@
+import { resolveFileUrl } from '../api/client';
+
 export default function Avatar({ src, name = 'User', size = 'md', tone = 'lavender' }) {
   const sizes = {
     sm: 'w-8 h-8 text-xs',
@@ -19,10 +21,12 @@ export default function Avatar({ src, name = 'User', size = 'md', tone = 'lavend
     .map((p) => p[0].toUpperCase())
     .join('');
 
-  if (src) {
+  const resolvedSrc = resolveFileUrl(src);
+
+  if (resolvedSrc) {
     return (
       <img
-        src={src}
+        src={resolvedSrc}
         alt={name}
         className={`${sizes[size] || sizes.md} rounded-full object-cover border border-[#E3E5E8] shrink-0`}
       />

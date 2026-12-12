@@ -1,6 +1,10 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable must be configured in production');
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || 'freelancetech_dev_secret_change_in_production_2026';
 
 async function authenticate(req, res, next) {

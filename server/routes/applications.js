@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Job = require('../models/Job');
 const Application = require('../models/Application');
 const Project = require('../models/Project');
@@ -23,6 +24,13 @@ router.post(
         return res.status(400).json({
           message: 'Job, proposal, expected budget, and estimated completion time are required',
         });
+      }
+      if (!mongoose.isValidObjectId(jobId)) {
+        return res.status(404).json({ message: 'Job not found' });
+      }
+      const parsedBudget = Number(expectedBudget);
+      if (!Number.isFinite(parsedBudget) || parsedBudget < 10) {
+        return res.status(400).json({ message: 'Expected budget must be at least $10' });
       }
 
       const job = await Job.findById(jobId);

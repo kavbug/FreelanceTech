@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Star,
   CheckCircle2,
@@ -26,6 +27,7 @@ export default function SeekerDashboardPage() {
     api
       .get('/dashboard/seeker')
       .then((res) => setData(res.data))
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load dashboard'))
       .finally(() => setLoading(false));
   }, []);
 

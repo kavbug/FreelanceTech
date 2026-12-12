@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { FolderKanban, Clock, ArrowRight } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import StatusBadge from '../components/StatusBadge';
@@ -25,6 +26,7 @@ export default function ProjectsListPage() {
     api
       .get('/projects')
       .then(({ data }) => setProjects(data.projects || []))
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load projects'))
       .finally(() => setLoading(false));
   }, []);
 

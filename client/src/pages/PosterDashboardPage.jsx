@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   Briefcase,
   FolderOpen,
@@ -26,6 +27,7 @@ export default function PosterDashboardPage() {
     api
       .get('/dashboard/poster')
       .then((res) => setData(res.data))
+      .catch((err) => toast.error(err.response?.data?.message || 'Failed to load dashboard'))
       .finally(() => setLoading(false));
   }, []);
 

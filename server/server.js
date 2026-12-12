@@ -6,7 +6,7 @@ const morgan = require('morgan');
 const { rateLimit } = require('express-rate-limit');
 const path = require('path');
 
-const { connectDB } = require('./config/db');
+const { connectDB, disconnectDB, getDBStatus } = require('./config/db');
 const { uploadsDir } = require('./config/cloudinary');
 const { sanitizeInput } = require('./middleware/sanitize');
 const { seedIfEmpty } = require('./seed/seedData');
@@ -69,7 +69,17 @@ app.use('/uploads', express.static(path.resolve(uploadsDir)));
 
 // Healthcheck
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'FreelanceTech API', timestamp: new Date().toISOString() });
+  const db = getDBStatus();
+  res.status(db.connected ? 200 : 503).json({
+    status: db.connected ? 'ok' : 'degraded',
+    service: 'FreelanceTech API',
+    database: {
+      connected: db.connected,
+      name: db.name,
+      mode: db.mode,
+    },
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // Routes
@@ -94,26 +104,46 @@ app.use((err, _req, res, _next) => {
   if (err.name === 'MulterError') {
     return res.status(400).json({ message: err.message });
   }
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: 'Invalid resource identifier' });
+  }
+  if (err.name === 'ValidationError') {
+    const messages = Object.values(err.errors || {}).map((e) => e.message);
+    return res.status(400).json({ message: messages[0] || err.message });
+  }
   return res.status(err.status || 500).json({
     message: err.message || 'Internal server error',
   });
 });
 
 const PORT = process.env.PORT || 5000;
+let httpServer = null;
 
 async function startServer() {
   await connectDB();
   const seedResult = await seedIfEmpty();
   console.log(seedResult.message);
 
-  app.listen(PORT, () => {
+  httpServer = app.listen(PORT, () => {
     console.log(`FreelanceTech server running on http://localhost:${PORT}`);
   });
+  return httpServer;
+}
+
+async function shutdown(signal) {
+  console.log(`${signal} received. Closing HTTP server and MongoDB connection...`);
+  if (httpServer) {
+    await new Promise((resolve) => httpServer.close(resolve));
+  }
+  await disconnectDB();
+  process.exit(0);
 }
 
 if (require.main === module) {
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
   startServer().catch((err) => {
-    console.error('Failed to start server:', err);
+    console.error('Failed to start server:', err.message || err);
     process.exit(1);
   });
 }
