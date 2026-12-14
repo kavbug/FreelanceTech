@@ -97,6 +97,7 @@ const writeLimiter = rateLimit({
   max: 200,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === '/health',
 });
 
 app.use('/api/auth/login', authLimiter);
